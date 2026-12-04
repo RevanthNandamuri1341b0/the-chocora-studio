@@ -282,10 +282,6 @@ checkout.addEventListener('submit', (event) => {
   const divider = '━━━━━━━━━━━━━━';
   const recipes = tray.map((item, index) => {
     const fillingSteps = item.weights.reduce((sum, steps) => sum + steps, 0);
-    const compoundGrams = item.weight - fillingSteps / 2;
-    const melt = bases.flatMap(({name}, i) => item.blend[i]
-      ? [g(compoundGrams * item.blend[i] / 100 * item.quantity) + ' ' + name.toLowerCase()]
-      : []);
     const batchFillings = fillings.flatMap(({name}, i) => item.weights[i]
       ? [g(item.weights[i] / 2 * item.quantity) + ' ' + name.toLowerCase()]
       : []);
@@ -297,7 +293,7 @@ checkout.addEventListener('submit', (event) => {
       'Price: ' + money(item.price) + ' × ' + item.quantity + ' = ' + money(item.price * item.quantity),
       '',
       '_Prep for this batch_',
-      '• Melt: ' + melt.join(' + ') + (melt.length > 1 ? ' (' + g(compoundGrams * item.quantity) + ' total)' : ''),
+      '• Melt: ' + item.base,
       '• Fillings: ' + (batchFillings.length ? batchFillings.join(' + ') : 'None')
     ].join('\n');
   });
