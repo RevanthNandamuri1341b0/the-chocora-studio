@@ -256,6 +256,7 @@ byId('add').onclick = () => {
 
 const checkout = byId('checkout');
 const address = byId('address');
+const customerName = byId('customerName');
 checkout.addEventListener('change', () => {
   const isDelivery = checkout.elements.fulfilment.value === 'Delivery';
   byId('addressLabel').hidden = !isDelivery;
@@ -266,6 +267,12 @@ checkout.addEventListener('submit', (event) => {
   event.preventDefault();
   if (trayQuantity() < minimumOrder) return;
   const delivery = checkout.elements.fulfilment.value === 'Delivery';
+  const name = customerName.value.trim().replace(/\s+/g, ' ');
+  if (!name) {
+    customerName.setCustomValidity('Enter a name or nickname.');
+    customerName.reportValidity();
+    return;
+  }
   if (delivery && !address.value.trim()) {
     address.setCustomValidity('Enter your tower and flat number.');
     address.reportValidity();
@@ -279,26 +286,27 @@ checkout.addEventListener('submit', (event) => {
       : []).join(' + ');
 
     return [
-      '*' + (index + 1) + '. ' + item.quantity + ' bites · ' + item.weight + ' g each · ' + money(item.price * item.quantity) + '*',
-      'Melt for batch: ' + compound,
-      'Fill each bite: ' + (fillingSteps ? item.filling : 'Plain')
+      '*Recipe ' + (index + 1) + '* · ' + item.quantity + ' bites · ' + item.weight + ' g each · ' + money(item.price * item.quantity),
+      '• Melt for batch: ' + compound,
+      '• Fill each bite: ' + (fillingSteps ? item.filling : 'Plain')
     ].join('\n');
   });
-  const method = delivery ? 'Delivery: ' + address.value.trim() : 'Pickup: House 31085';
+  const method = delivery ? '*Delivery:* ' + address.value.trim() : '*Pickup:* House 31085';
   const message = [
-    '*Chocora Studio order*',
-    trayQuantity() + ' bites · ' + byId('total').textContent,
+    '*THE CHOCORA STUDIO · ORDER*',
+    '*Name:* ' + name,
     method,
+    '*Total:* ' + trayQuantity() + ' bites · ' + byId('total').textContent,
     '',
     lines.join('\n\n'),
     '',
-    delivery ? 'Please confirm availability and delivery timing.' : 'Please message me when my order is ready for pickup.',
-    delivery ? 'Payment is due once your order is delivered.' : 'Payment is due at pickup.'
+    delivery ? '*Payment:* On delivery' : '*Payment:* At pickup'
   ].join('\n');
   const chat = new URL('https://wa.me/919581262000');
   chat.searchParams.set('text', message);
   window.location.assign(chat.href);
 });
 address.addEventListener('input', () => address.setCustomValidity(''));
+customerName.addEventListener('input', () => customerName.setCustomValidity(''));
 renderBuilder();
 renderTray();
