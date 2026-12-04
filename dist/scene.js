@@ -54,10 +54,10 @@ function buildScene() {
   const nutGeometry = new THREE.DodecahedronGeometry(1, 0);
   const fragments = nutColors.map((color, type) => {
     const material = new THREE.MeshStandardMaterial({color, roughness:.69});
-    return Array.from({length:12}, (_, i) => {
+    return Array.from({length:24}, (_, i) => {
       const point = i * nutColors.length + type;
       const angle = point * 2.399963;
-      const radius = .12 + .99 * Math.sqrt(point / 47);
+      const radius = .12 + .99 * Math.sqrt(point / 95);
       const fragment = new THREE.Mesh(nutGeometry, material);
       fragment.position.set(radius * Math.cos(angle), radius * Math.sin(angle), biteDepth / 2 + .095);
       fragment.rotation.set(i * 2.1, i * .73, i * 2.49);
