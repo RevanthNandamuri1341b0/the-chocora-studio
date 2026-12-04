@@ -278,29 +278,48 @@ checkout.addEventListener('submit', (event) => {
     address.reportValidity();
     return;
   }
-  const lines = tray.map((item, index) => {
+  const g = (value) => Math.round(value * 10) / 10 + ' g';
+  const divider = '━━━━━━━━━━━━━━';
+  const recipes = tray.map((item, index) => {
     const fillingSteps = item.weights.reduce((sum, steps) => sum + steps, 0);
-    const compoundSteps = item.weight * 2 - fillingSteps;
-    const compound = bases.flatMap(({name}, i) => item.blend[i]
-      ? [compoundSteps * item.blend[i] * item.quantity / 200 + ' g ' + name.toLowerCase()]
-      : []).join(' + ');
-
+    const compoundGrams = item.weight - fillingSteps / 2;
+    const melt = bases.flatMap(({name}, i) => item.blend[i]
+      ? [g(compoundGrams * item.blend[i] / 100 * item.quantity) + ' ' + name.toLowerCase()]
+      : []);
+    const batchFillings = fillings.flatMap(({name}, i) => item.weights[i]
+      ? [g(item.weights[i] / 2 * item.quantity) + ' ' + name.toLowerCase()]
+      : []);
     return [
-      '*Recipe ' + (index + 1) + '* · ' + item.quantity + ' bites · ' + item.weight + ' g each · ' + money(item.price * item.quantity),
-      '• Melt for batch: ' + compound,
-      '• Fill each bite: ' + (fillingSteps ? item.filling : 'Plain')
+      '*RECIPE ' + (index + 1) + ' of ' + tray.length + '* · ' + item.quantity + ' bites',
+      'Blend: ' + item.base,
+      'Fillings: ' + (fillingSteps ? item.filling + ' per bite' : 'None (plain)'),
+      'Bite weight: ' + item.weight + ' g',
+      'Price: ' + money(item.price) + ' × ' + item.quantity + ' = ' + money(item.price * item.quantity),
+      '',
+      '_Prep for this batch_',
+      '• Melt: ' + melt.join(' + ') + (melt.length > 1 ? ' (' + g(compoundGrams * item.quantity) + ' total)' : ''),
+      '• Fillings: ' + (batchFillings.length ? batchFillings.join(' + ') : 'None')
     ].join('\n');
   });
-  const method = delivery ? '*Delivery:* ' + address.value.trim() : '*Pickup:* House 31085';
+  const total = byId('total').textContent;
   const message = [
-    '*THE CHOCORA STUDIO · ORDER*',
-    '*Name:* ' + name,
-    method,
-    '*Total:* ' + trayQuantity() + ' bites · ' + byId('total').textContent,
+    'Hi! 👋 I\'d like to place an order with *The Chocora Studio*.',
     '',
-    lines.join('\n\n'),
+    '*🧾 ORDER SUMMARY*',
+    'Name: ' + name,
+    delivery ? 'Delivery to: ' + address.value.trim() : 'Pickup at: House 31085',
+    'Bites: ' + trayQuantity() + ' (' + tray.length + (tray.length === 1 ? ' recipe)' : ' recipes)'),
+    'Order total: *' + total + '*',
     '',
-    delivery ? '*Payment:* On delivery' : '*Payment:* At pickup'
+    divider,
+    recipes.join('\n' + divider + '\n'),
+    divider,
+    '',
+    '*💳 PAYMENT*',
+    'Amount due: *' + total + '*',
+    delivery ? 'Pay on delivery, once you receive your bites.' : 'Pay at pickup, when you collect your bites.',
+    '',
+    '⏰ _The ' + (delivery ? 'delivery' : 'pickup') + ' time will be shared once The Chocora Studio acknowledges this order._'
   ].join('\n');
   const chat = new URL('https://wa.me/919581262000');
   chat.searchParams.set('text', message);
