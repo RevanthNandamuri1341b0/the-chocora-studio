@@ -43,3 +43,13 @@ main{max-width:1460px;margin:auto;padding:clamp(16px,4vw,55px);display:grid;grid
 .tray-panel .total strong{font-size:1.3rem;color:#653322}
 @media(max-width:420px){.recipe-controls{gap:5px}.recipe-card{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:10px}.recipe-thumb{width:48px;height:50px}.recipe-bite{transform:rotate(-12deg) scale(.83)}}
 @media(prefers-reduced-motion:reduce){.tray-progress progress::-webkit-progress-value{transition:none}}
+
+.brand{display:inline-flex;align-items:center;gap:.55rem}
+.brand .brand-name{color:inherit;font-size:inherit;margin:0}
+.chocora-mark{position:relative;display:inline-block;vertical-align:middle;width:28px;aspect-ratio:346/419;overflow:hidden;flex:none}
+.brand .chocora-mark{margin:0}
+.chocora-mark img{position:absolute;display:block;width:444%;height:auto;max-width:none;left:-172%;top:-30%;mix-blend-mode:multiply}
+.chocora-splash{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#fff7ed;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .24s ease,visibility 0s linear .24s}
+.chocora-splash.is-loading{visibility:visible;opacity:1;transition:none}
+.chocora-splash .chocora-mark{width:clamp(86px,22vw,130px)}
+@media(prefers-reduced-motion:reduce){.chocora-splash{transition:none}}

@@ -2,8 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Chocora Studio</title><meta name="description" content="Blend your own 7–9 g Chocora bite at The Chocora Studio.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
-<body><header><a href="./" class="brand"><span>⬡</span> The Chocora Studio</a><a href="#tray" class="tray-link">Your tray <span id="count">0</span></a></header>
-<main><section class="studio" aria-label="3D chocolate preview"><div class="intro"><h1>Build your<br><em>Chocora bite.</em></h1><p>Three compounds. Four roasted fillings.<br>Your own 7–9 g Chocora bite.</p></div><div id="scene" aria-label="Drag to rotate chocolate preview"><div id="fallback" aria-hidden="true">⬢</div></div><div class="scene-footer"><span id="sceneHint">Drag to rotate</span><button id="surprise" type="button">✦ Surprise me</button></div></section>
+<body><div class="chocora-splash" id="chocoraSplash" aria-hidden="true"><span class="chocora-mark" aria-hidden="true"><img src="chocora-logo.png" alt="" width="1536" height="1024"></span></div>
+<header><a href="./" class="brand"><span class="chocora-mark" aria-hidden="true"><img src="chocora-logo.png" alt="" width="1536" height="1024"></span><span class="brand-name">The Chocora Studio</span></a><a href="#tray" class="tray-link">Your tray <span id="count">0</span></a></header>
+<main><section class="studio" aria-label="3D chocolate preview"><div class="intro"><h1>Build your<br><em>Chocora bite.</em></h1></div><div id="scene" aria-label="Drag to rotate chocolate preview"><div id="fallback" aria-hidden="true">⬢</div></div><div class="scene-footer"><span id="sceneHint">Drag to rotate</span><button id="surprise" type="button">✦ Surprise me</button></div></section>
 <section class="builder" id="builder"><h2 id="builderTitle" tabindex="-1">Customize a bite</h2><fieldset><legend>Chocolate blend <span>100% combined</span></legend><div id="blends"></div></fieldset>
 <fieldset><legend>Roasted fillings <span id="fillWeight">0 / 4 g</span></legend><div id="fillings"></div><p class="note">The first 2 g of filling replace chocolate. Any extra filling increases the bite weight, up to 9 g.</p></fieldset>
 <div class="purchase"><div><strong id="unit">₹5.00</strong><span> per bite · <output id="biteWeight">7 g</output></span></div><div class="stepper"><button id="minus" aria-label="Decrease quantity">−</button><output id="qty" aria-label="Quantity" aria-describedby="recipeMinimum">5</output><button id="plus" aria-label="Increase quantity">+</button></div></div>
@@ -12,6 +13,21 @@
 <section id="tray" class="checkout"><div class="tray-panel"><div class="tray-heading"><h2>Your tray</h2><button id="trayAdd" type="button">+ Add a recipe</button></div>
 <div class="tray-board"><div id="empty" class="tray-empty"><span aria-hidden="true">⬡</span><p>Your tray is empty.</p></div><ul id="items" aria-label="Tray recipes"></ul></div>
 <div class="tray-progress"><p class="note">Minimum 5 bites per recipe.</p><div id="orderMinimum" class="note" role="status"></div><progress id="trayProgress" value="0" max="10" aria-label="Progress toward the minimum order"></progress></div>
-<div class="total">Tray total <strong id="total" aria-live="polite">₹0.00</strong></div></div><form id="checkout"><fieldset><legend>Pickup or delivery</legend><div class="delivery"><label><input type="radio" name="fulfilment" value="Pickup" checked> Pick up at House 31085</label><label><input type="radio" name="fulfilment" value="Delivery"> Deliver to my flat</label></div></fieldset><p id="pickupNote" class="note">The chocolatier will message you on WhatsApp to confirm your pickup time.</p><label id="addressLabel" hidden>Tower and flat number<input id="address" placeholder="e.g. Tower B, Flat 402" maxlength="120"></label><button class="primary" id="order" disabled>Request on WhatsApp</button><p class="note">Mockup · pickup and delivery fees are unconfigured.</p></form></section>
+<div class="total">Tray total <strong id="total" aria-live="polite">₹0.00</strong></div></div><form id="checkout"><fieldset><legend>Pickup or delivery</legend><div class="delivery"><label><input type="radio" name="fulfilment" value="Pickup" checked> Pick up at House 31085</label><label><input type="radio" name="fulfilment" value="Delivery"> Deliver to my flat</label></div></fieldset><p id="pickupNote" class="note">The chocolatier will message you on WhatsApp to confirm your pickup time.</p><label id="addressLabel" hidden>Tower and flat number<input id="address" placeholder="e.g. Tower B, Flat 402" maxlength="120"></label><button class="primary" id="order" disabled>Request on WhatsApp</button><p class="note">Chocolate first, payment second. Pay when you get your bites!</p></form></section>
 </main>
+<script>
+(() => {
+  const splash = document.getElementById('chocoraSplash');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = performance.now();
+  splash.classList.add('is-loading');
+  function dismiss() {
+    if (!splash.classList.contains('is-loading')) return;
+    setTimeout(() => splash.classList.remove('is-loading'),
+      Math.max(0, (reduced ? 0 : 500) - (performance.now() - start)));
+  }
+  window.addEventListener('load', dismiss, {once: true});
+  setTimeout(dismiss, 1800);
+})();
+</script>
 <script src="app.js"></script><script type="module" src="scene.js"></script></body></html>

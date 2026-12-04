@@ -271,9 +271,30 @@ checkout.addEventListener('submit', (event) => {
     address.reportValidity();
     return;
   }
-  const lines = tray.map(item => `${item.quantity} × ${item.weight} g Chocora ${item.quantity === 1 ? 'bite' : 'bites'} (${item.base}; ${item.filling}) — ${money(item.price * item.quantity)}`);
-  const method = delivery ? 'Deliver to my flat: ' + address.value.trim() : 'Pickup at House 31085';
-  const message = ['Hi The Chocora Studio! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, delivery ? 'Please confirm availability, timing and any delivery fee.' : 'Please message me when my order is ready for pickup.'].join('\n');
+  const lines = tray.map((item, index) => {
+    const fillingSteps = item.weights.reduce((sum, steps) => sum + steps, 0);
+    const compoundSteps = item.weight * 2 - fillingSteps;
+    const compound = bases.flatMap(({name}, i) => item.blend[i]
+      ? [compoundSteps * item.blend[i] * item.quantity / 200 + ' g ' + name.toLowerCase()]
+      : []).join(' + ');
+
+    return [
+      '*' + (index + 1) + '. ' + item.quantity + ' bites · ' + item.weight + ' g each · ' + money(item.price * item.quantity) + '*',
+      'Melt for batch: ' + compound,
+      'Fill each bite: ' + (fillingSteps ? item.filling : 'Plain')
+    ].join('\n');
+  });
+  const method = delivery ? 'Delivery: ' + address.value.trim() : 'Pickup: House 31085';
+  const message = [
+    '*Chocora Studio order*',
+    trayQuantity() + ' bites · ' + byId('total').textContent,
+    method,
+    '',
+    lines.join('\n\n'),
+    '',
+    delivery ? 'Please confirm availability and delivery timing.' : 'Please message me when my order is ready for pickup.',
+    delivery ? 'Payment is due once your order is delivered.' : 'Payment is due at pickup.'
+  ].join('\n');
   const chat = new URL('https://wa.me/919581262000');
   chat.searchParams.set('text', message);
   window.location.assign(chat.href);
