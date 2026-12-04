@@ -63,6 +63,8 @@ Live site: https://revanthnandamuri1341b0.github.io/the-chocora-studio/
 
 The order recipient (WhatsApp number) is configured in `dist/app.js`.
 
+When you change `app.js`, `style.css` or `scene.js`, bump the `?v=` tag on its link in `dist/index.html` so phones load the new file instead of a cached copy.
+
 ## Before launch
 
 The maker still needs to confirm the seed-mix price, the actual mould yield for loaded recipes, any delivery fee, and ingredient and allergen disclosures using the product labels.
