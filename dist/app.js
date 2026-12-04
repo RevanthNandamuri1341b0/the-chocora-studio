@@ -89,15 +89,84 @@ byId('surprise').onclick = () => {
   renderBuilder();
 };
 
+function recipeThumbnail(item) {
+  const thumb = document.createElement('div');
+  thumb.className = 'recipe-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  const bite = document.createElement('div');
+  bite.className = 'recipe-bite';
+  const rgb = [1, 3, 5].map(offset => Math.round(bases.reduce((sum, base, i) =>
+    sum + parseInt(base.color.slice(offset, offset + 2), 16) * item.blend[i] / 100, 0)));
+  bite.style.setProperty('--bite', 'rgb(' + rgb.join(',') + ')');
+  const colors = ['#c88d56', '#f4cc93', '#a35f35', '#82944d'];
+  const points = [[30,26],[56,37],[64,65],[40,66],[42,44],[68,46],[23,48],[50,19]];
+  let next = 0;
+  item.weights.forEach((weight, i) => {
+    for (let j = 0; j < weight; j++) {
+      const [left, top] = points[next++];
+      const fleck = document.createElement('i');
+      fleck.className = 'recipe-fleck';
+      fleck.style.left = left + '%';
+      fleck.style.top = top + '%';
+      fleck.style.background = colors[i];
+      bite.append(fleck);
+    }
+  });
+  thumb.append(bite);
+  return thumb;
+}
+
 function renderTray() {
-  byId('items').replaceChildren();
+  const list = byId('items');
+  list.replaceChildren();
   tray.forEach((item, index) => {
     const row = document.createElement('li');
+    row.className = 'recipe-card';
     const description = document.createElement('div');
-    description.textContent = item.quantity + ' × ' + item.base;
+    description.className = 'recipe-info';
+    const title = document.createElement('h3');
+    title.textContent = item.base;
     const details = document.createElement('small');
-    details.textContent = item.weight + ' g per bite · ' + item.filling + ' · ' + money(item.price) + ' each';
-    description.append(details);
+    details.textContent = item.filling + ' · ' + item.weight + ' g per bite · ' + money(item.price) + ' each';
+
+    const controls = document.createElement('div');
+    controls.className = 'recipe-controls';
+    const amount = document.createElement('div');
+    amount.className = 'recipe-amount';
+    const stepper = document.createElement('div');
+    stepper.className = 'stepper';
+    const increase = document.createElement('button');
+    increase.type = 'button';
+    increase.textContent = '+';
+    increase.setAttribute('aria-label', 'Increase quantity for ' + item.base + ', ' + item.filling);
+    const decrease = document.createElement('button');
+    decrease.type = 'button';
+    decrease.textContent = '−';
+    decrease.setAttribute('aria-label', 'Decrease quantity for ' + item.base + ', ' + item.filling);
+    const itemQuantity = document.createElement('output');
+    itemQuantity.setAttribute('aria-label', 'Recipe quantity');
+    const subtotal = document.createElement('strong');
+    function renderAmount() {
+      itemQuantity.textContent = item.quantity;
+      subtotal.textContent = money(item.price * item.quantity);
+      decrease.disabled = item.quantity <= 1;
+    }
+    function changeAmount(delta) {
+      item.quantity += delta;
+      if (editing === item) {
+        quantity = item.quantity;
+        renderBuilder();
+      }
+      renderAmount();
+      renderTraySummary();
+      if (decrease.disabled && document.activeElement === decrease) increase.focus();
+    }
+    increase.onclick = () => changeAmount(1);
+    decrease.onclick = () => changeAmount(-1);
+    stepper.append(decrease, itemQuantity, increase);
+    amount.append(stepper, subtotal);
+    renderAmount();
+
     const actions = document.createElement('div');
     actions.className = 'recipe-actions';
     const edit = document.createElement('button');
@@ -120,22 +189,30 @@ function renderTray() {
       if (editing === item) resetBuilder();
       renderBuilder();
       renderTray();
+      byId('trayAdd').focus();
     };
     actions.append(edit, remove);
-    row.append(description, actions);
-    byId('items').append(row);
+    controls.append(amount, actions);
+    description.append(title, details, controls);
+    row.append(recipeThumbnail(item), description);
+    list.append(row);
   });
+  renderTraySummary();
+}
+
+function renderTraySummary() {
   const count = trayQuantity();
   const remaining = minimumOrder - count;
   byId('count').textContent = count;
   byId('total').textContent = money(tray.reduce((sum, item) => sum + item.price * item.quantity, 0));
   byId('empty').hidden = tray.length > 0;
+  byId('trayProgress').max = minimumOrder;
+  byId('trayProgress').value = Math.min(count, minimumOrder);
   byId('order').disabled = remaining > 0;
   const minimumNote = byId('orderMinimum');
-  minimumNote.hidden = remaining <= 0;
-  minimumNote.textContent = count === 0
-    ? 'Minimum order is ' + minimumOrder + ' Chocora bites. Mix any recipes.'
-    : 'Add ' + remaining + ' more ' + (remaining === 1 ? 'bite' : 'bites') + ' to reach the ' + minimumOrder + '-bite minimum.';
+  if (remaining <= 0) minimumNote.textContent = count + ' bites · Ready to order';
+  else if (count === 0) minimumNote.textContent = 'Minimum order is ' + minimumOrder + ' Chocora bites. Mix any recipes.';
+  else minimumNote.textContent = count + ' / ' + minimumOrder + ' bites · Add ' + remaining + ' more to order';
 }
 
 function resetBuilder() {
@@ -153,6 +230,7 @@ function openBuilder() {
 }
 
 byId('another').onclick = () => { resetBuilder(); openBuilder(); };
+byId('trayAdd').onclick = () => { if (tray.length) resetBuilder(); openBuilder(); };
 byId('add').onclick = () => {
   const base = bases.flatMap(({name}, i) => blend[i] ? [blend[i] + '% ' + name.toLowerCase()] : []).join(' + ');
   const filling = fillings.flatMap(({name}, i) => weights[i] ? [grams(weights[i]) + ' ' + name.toLowerCase()] : []).join(', ') || 'Plain';
