@@ -45,8 +45,8 @@ function buildScene() {
   const bite = new THREE.Group();
   scene.add(bite);
   const chocolate = new THREE.MeshPhysicalMaterial({color:'#452015', roughness:.36, clearcoat:.34, clearcoatRoughness:.38});
-  const solid = new THREE.Mesh(hex(1.38, .30, .09), chocolate);
-  solid.position.z = -.15;
+  const solid = new THREE.Mesh(hex(1.38, .60, .09), chocolate);
+  solid.position.z = -.30;
   bite.add(solid);
 
   const nutColors = [0xd18547,0xffcd87,0x9e572b,0x78924e];
@@ -58,7 +58,7 @@ function buildScene() {
       const angle = point * 2.399963;
       const radius = .12 + .99 * Math.sqrt(point / 47);
       const fragment = new THREE.Mesh(nutGeometry, material);
-      fragment.position.set(radius * Math.cos(angle), radius * Math.sin(angle), .245);
+      fragment.position.set(radius * Math.cos(angle), radius * Math.sin(angle), .395);
       fragment.rotation.set(i * 2.1, i * .73, i * 2.49);
       fragment.scale.setScalar(.001);
       bite.add(fragment);

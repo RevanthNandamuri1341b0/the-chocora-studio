@@ -129,9 +129,9 @@ checkout.addEventListener('submit', (event) => {
     address.reportValidity();
     return;
   }
-  const lines = tray.map(item => `${item.quantity} × 7 g honeycomb (${item.base}; ${item.filling}) — ${money(item.price * item.quantity)}`);
-  const method = delivery ? 'Deliver to my flat: ' + address.value.trim() : 'House pickup';
-  const message = ['Hi! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, 'Please confirm availability, timing and any delivery fee.'].join('\n');
+  const lines = tray.map(item => `${item.quantity} × 7 g chocolate bite (${item.base}; ${item.filling}) — ${money(item.price * item.quantity)}`);
+  const method = delivery ? 'Deliver to my flat: ' + address.value.trim() : 'Pickup at House 31085';
+  const message = ['Hi! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, delivery ? 'Please confirm availability, timing and any delivery fee.' : 'Please message me when my order is ready for pickup.'].join('\n');
   const chat = new URL('https://wa.me/919581262000');
   chat.searchParams.set('text', message);
   window.location.assign(chat.href);
