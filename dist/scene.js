@@ -45,29 +45,20 @@ function buildScene() {
   const bite = new THREE.Group();
   scene.add(bite);
   const chocolate = new THREE.MeshPhysicalMaterial({color:'#452015', roughness:.36, clearcoat:.34, clearcoatRoughness:.38});
-  const backing = new THREE.Mesh(hex(1.45,.36,.11), chocolate);
-  backing.position.z = -.21;
-  bite.add(backing);
-  const cellGeometry = hex(.209,.075,.048);
-  const cells = [];
-  for (let q = -2; q <= 2; q++) {
-    for (let r = -2; r <= 2; r++) {
-      if (Math.abs(q + r) > 2) continue;
-      const cell = new THREE.Mesh(cellGeometry, chocolate);
-      cell.position.set(.438 * q, .506 * (r + q / 2), .24);
-      cells.push(cell.position.clone());
-      bite.add(cell);
-    }
-  }
+  const solid = new THREE.Mesh(hex(1.38, .30, .09), chocolate);
+  solid.position.z = -.15;
+  bite.add(solid);
 
   const nutColors = [0xd18547,0xffcd87,0x9e572b,0x78924e];
   const nutGeometry = new THREE.DodecahedronGeometry(1, 0);
   const fragments = nutColors.map((color, type) => {
     const material = new THREE.MeshStandardMaterial({color, roughness:.69});
     return Array.from({length:12}, (_, i) => {
-      const cell = cells[(i * 7 + type * 5) % cells.length];
+      const point = i * nutColors.length + type;
+      const angle = point * 2.399963;
+      const radius = .12 + .99 * Math.sqrt(point / 47);
       const fragment = new THREE.Mesh(nutGeometry, material);
-      fragment.position.set(cell.x + .101 * Math.cos(i * 3 + type), cell.y + .105 * Math.sin(i * 4 + type), .40);
+      fragment.position.set(radius * Math.cos(angle), radius * Math.sin(angle), .245);
       fragment.rotation.set(i * 2.1, i * .73, i * 2.49);
       fragment.scale.setScalar(.001);
       bite.add(fragment);

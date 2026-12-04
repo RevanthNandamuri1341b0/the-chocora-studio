@@ -131,18 +131,11 @@ checkout.addEventListener('submit', (event) => {
   }
   const lines = tray.map(item => `${item.quantity} × 7 g honeycomb (${item.base}; ${item.filling}) — ${money(item.price * item.quantity)}`);
   const method = delivery ? 'Deliver to my flat: ' + address.value.trim() : 'House pickup';
-  byId('message').textContent = ['Hi! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, 'Please confirm availability, timing and any delivery fee.'].join('\n');
-  byId('copyStatus').textContent = '';
-  byId('preview').showModal();
+  const message = ['Hi! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, 'Please confirm availability, timing and any delivery fee.'].join('\n');
+  const chat = new URL('https://wa.me/919581262000');
+  chat.searchParams.set('text', message);
+  window.location.assign(chat.href);
 });
 address.addEventListener('input', () => address.setCustomValidity(''));
-byId('copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(byId('message').textContent);
-    byId('copyStatus').textContent = 'Copied. Paste it into WhatsApp.';
-  } catch {
-    byId('copyStatus').textContent = 'Select and copy the order text above.';
-  }
-};
 renderBuilder();
 renderTray();
