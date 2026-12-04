@@ -17,8 +17,9 @@ const baseBiteGrams = 7;
 const includedFillingGrams = 2;
 const tray = [];
 const minimumOrder = 10;
+const minimumPerRecipe = 5;
 const trayQuantity = () => tray.reduce((sum, item) => sum + item.quantity, 0);
-let quantity = 1;
+let quantity = minimumPerRecipe;
 let editing = null;
 const money = (paise) => '₹' + (paise / 100).toFixed(2);
 const grams = (steps) => steps / 2 + ' g';
@@ -49,7 +50,7 @@ function renderBuilder() {
   byId('fillWeight').textContent = fillSteps() / 2 + ' / ' + grams(maxFillSteps);
   byId('biteWeight').textContent = biteGrams() + ' g';
   byId('qty').textContent = quantity;
-  byId('minus').disabled = quantity === 1;
+  byId('minus').disabled = quantity <= minimumPerRecipe;
   byId('plus').disabled = quantity >= 99;
   byId('unit').textContent = money(price());
   byId('builderTitle').textContent = editing ? 'Edit recipe' : 'Customize a bite';
@@ -149,7 +150,7 @@ function renderTray() {
     function renderAmount() {
       itemQuantity.textContent = item.quantity;
       subtotal.textContent = money(item.price * item.quantity);
-      decrease.disabled = item.quantity <= 1;
+      decrease.disabled = item.quantity <= minimumPerRecipe;
     }
     function changeAmount(delta) {
       item.quantity += delta;
@@ -219,7 +220,7 @@ function resetBuilder() {
   editing = null;
   blend.splice(0, blend.length, 100, 0, 0);
   weights.fill(0);
-  quantity = 1;
+  quantity = minimumPerRecipe;
 }
 
 function openBuilder() {
