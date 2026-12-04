@@ -19,6 +19,7 @@ const tray = [];
 const minimumOrder = 10;
 const trayQuantity = () => tray.reduce((sum, item) => sum + item.quantity, 0);
 let quantity = 1;
+let editing = null;
 const money = (paise) => '₹' + (paise / 100).toFixed(2);
 const grams = (steps) => steps / 2 + ' g';
 const fillSteps = () => weights.reduce((sum, weight) => sum + weight, 0);
@@ -49,9 +50,12 @@ function renderBuilder() {
   byId('biteWeight').textContent = biteGrams() + ' g';
   byId('qty').textContent = quantity;
   byId('minus').disabled = quantity === 1;
-  byId('plus').disabled = quantity === 99;
+  byId('plus').disabled = quantity >= 99;
   byId('unit').textContent = money(price());
-  byId('add').textContent = 'Add to tray · ' + money(price() * quantity);
+  byId('builderTitle').textContent = editing ? 'Edit recipe' : 'Customize a bite';
+  byId('add').textContent = (editing ? 'Save recipe · ' : 'Add to tray · ') + money(price() * quantity);
+  byId('another').textContent = editing ? 'Cancel edit' : 'Customize another recipe';
+  byId('another').hidden = !tray.length;
   window.chocolateRecipe = {blend: [...blend], weights: [...weights]};
   window.dispatchEvent(new Event('recipechange'));
 }
@@ -94,12 +98,31 @@ function renderTray() {
     const details = document.createElement('small');
     details.textContent = item.weight + ' g per bite · ' + item.filling + ' · ' + money(item.price) + ' each';
     description.append(details);
+    const actions = document.createElement('div');
+    actions.className = 'recipe-actions';
+    const edit = document.createElement('button');
+    edit.className = 'remove';
+    edit.textContent = 'Edit';
+    edit.setAttribute('aria-label', 'Edit recipe ' + (index + 1));
+    edit.onclick = () => {
+      editing = item;
+      blend.splice(0, blend.length, ...item.blend);
+      weights.splice(0, weights.length, ...item.weights);
+      quantity = item.quantity;
+      openBuilder();
+    };
     const remove = document.createElement('button');
     remove.className = 'remove';
     remove.textContent = 'Remove';
     remove.setAttribute('aria-label', 'Remove recipe ' + (index + 1));
-    remove.onclick = () => { tray.splice(index, 1); renderTray(); };
-    row.append(description, remove);
+    remove.onclick = () => {
+      tray.splice(index, 1);
+      if (editing === item) resetBuilder();
+      renderBuilder();
+      renderTray();
+    };
+    actions.append(edit, remove);
+    row.append(description, actions);
     byId('items').append(row);
   });
   const count = trayQuantity();
@@ -115,16 +138,41 @@ function renderTray() {
     : 'Add ' + remaining + ' more ' + (remaining === 1 ? 'bite' : 'bites') + ' to reach the ' + minimumOrder + '-bite minimum.';
 }
 
+function resetBuilder() {
+  editing = null;
+  blend.splice(0, blend.length, 100, 0, 0);
+  weights.fill(0);
+  quantity = 1;
+}
+
+function openBuilder() {
+  byId('status').textContent = '';
+  renderBuilder();
+  byId('builderTitle').focus({preventScroll: true});
+  byId('builder').scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+
+byId('another').onclick = () => { resetBuilder(); openBuilder(); };
 byId('add').onclick = () => {
   const base = bases.flatMap(({name}, i) => blend[i] ? [blend[i] + '% ' + name.toLowerCase()] : []).join(' + ');
   const filling = fillings.flatMap(({name}, i) => weights[i] ? [grams(weights[i]) + ' ' + name.toLowerCase()] : []).join(', ') || 'Plain';
-  const existing = tray.find(item => item.base === base && item.filling === filling);
-  if (existing) existing.quantity += quantity;
-  else tray.push({base, filling, quantity, weight: biteGrams(), price: price()});
+  const item = {base, filling, blend: [...blend], weights: [...weights], quantity, weight: biteGrams(), price: price()};
+  const existing = tray.find(entry => entry !== editing && entry.base === base && entry.filling === filling);
+
+  if (existing) {
+    existing.quantity += quantity;
+    if (editing) tray.splice(tray.indexOf(editing), 1);
+  } else if (editing) {
+    tray.splice(tray.indexOf(editing), 1, item);
+  } else {
+    tray.push(item);
+  }
+
+  const action = editing ? 'Recipe updated.' : 'Recipe added.';
+  editing = null;
+  renderBuilder();
   renderTray();
-  const count = byId('count').textContent;
-  byId('status').textContent = 'Tray now has ' + count + ' Chocora ' + (count === '1' ? 'bite.' : 'bites.');
-  byId('add').animate([{transform:'scale(.98)'},{transform:'scale(1)'}], {duration:220});
+  byId('status').textContent = action + ' ' + trayQuantity() + ' in your tray.';
 };
 
 const checkout = byId('checkout');
