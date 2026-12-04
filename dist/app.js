@@ -108,7 +108,8 @@ byId('add').onclick = () => {
   if (existing) existing.quantity += quantity;
   else tray.push({base, filling, quantity, price: price()});
   renderTray();
-  byId('status').textContent = 'Tray now has ' + byId('count').textContent + ' bites.';
+  const count = byId('count').textContent;
+  byId('status').textContent = 'Tray now has ' + count + ' Chocora ' + (count === '1' ? 'bite.' : 'bites.');
   byId('add').animate([{transform:'scale(.98)'},{transform:'scale(1)'}], {duration:220});
 };
 
@@ -129,9 +130,9 @@ checkout.addEventListener('submit', (event) => {
     address.reportValidity();
     return;
   }
-  const lines = tray.map(item => `${item.quantity} × 7 g chocolate bite (${item.base}; ${item.filling}) — ${money(item.price * item.quantity)}`);
+  const lines = tray.map(item => `${item.quantity} × 7 g Chocora ${item.quantity === 1 ? 'bite' : 'bites'} (${item.base}; ${item.filling}) — ${money(item.price * item.quantity)}`);
   const method = delivery ? 'Deliver to my flat: ' + address.value.trim() : 'Pickup at House 31085';
-  const message = ['Hi! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, delivery ? 'Please confirm availability, timing and any delivery fee.' : 'Please message me when my order is ready for pickup.'].join('\n');
+  const message = ['Hi The Chocora Studio! I’d like to request:', '', ...lines, '', 'Tray total: ' + byId('total').textContent, method, delivery ? 'Please confirm availability, timing and any delivery fee.' : 'Please message me when my order is ready for pickup.'].join('\n');
   const chat = new URL('https://wa.me/919581262000');
   chat.searchParams.set('text', message);
   window.location.assign(chat.href);
