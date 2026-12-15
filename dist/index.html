@@ -1,18 +1,42 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Chocora Studio</title><meta name="description" content="Blend your own 7–9 g Chocora bite at The Chocora Studio.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=20261204c"></head>
-<body><div class="chocora-splash" id="chocoraSplash" aria-hidden="true"><span class="chocora-mark" aria-hidden="true"><img src="chocora-logo.png" alt="" width="1536" height="1024"></span></div>
+<title>The Chocora Studio</title><meta name="description" content="Blend your own 7–9 g Chocora bite, or order a festive pack of Chocora Pebbles, at The Chocora Studio.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;600i&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=20261215h"></head>
+<body><div class="chocora-splash" id="chocoraSplash" aria-hidden="true">
+<div class="snowfall" aria-hidden="true">
+  <i style="left:6%;animation-delay:.0s;font-size:12px"></i>
+  <i style="left:16%;animation-delay:.6s;font-size:9px"></i>
+  <i style="left:28%;animation-delay:.2s;font-size:14px"></i>
+  <i style="left:40%;animation-delay:.9s;font-size:10px"></i>
+  <i style="left:52%;animation-delay:.1s;font-size:13px"></i>
+  <i style="left:64%;animation-delay:.5s;font-size:9px"></i>
+  <i style="left:76%;animation-delay:.3s;font-size:12px"></i>
+  <i style="left:86%;animation-delay:.7s;font-size:10px"></i>
+  <i style="left:94%;animation-delay:.4s;font-size:13px"></i>
+</div>
+<span class="chocora-mark" aria-hidden="true"><img src="chocora-logo.png" alt="" width="1536" height="1024"></span></div>
 <header><a href="./" class="brand"><span class="chocora-mark" aria-hidden="true"><img src="chocora-logo.png" alt="" width="1536" height="1024"></span><span class="brand-name">The Chocora Studio</span></a><a href="#tray" class="tray-link">Your tray <span id="count">0</span></a></header>
-<main><section class="studio" aria-label="3D chocolate preview"><div class="intro"><h1>Build your<br><em>Chocora bite.</em></h1></div><div id="scene" aria-label="Drag to rotate chocolate preview"><div id="fallback" aria-hidden="true">⬢</div></div><div class="scene-footer"><span id="sceneHint">Drag to rotate</span><button id="surprise" type="button">✦ Surprise me</button></div></section>
+<main><section class="studio pebbles-studio" aria-label="3D Chocora Pebbles preview"><span class="ribbon" aria-hidden="true">Festive</span><div class="intro"><span class="kicker">🎄 Limited edition <span class="sprig" aria-hidden="true">🌲</span></span><h2>Chocora<br><em>Pebbles.</em></h2><p>A little Christmas crunch.</p></div><div id="pebbleScene" aria-label="Drag to rotate Chocora Pebbles preview"><div id="pebbleFallback" class="pebble-shape" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="scene-footer"><span>Drag to rotate</span></div></section>
+<section class="builder" id="pebbles"><h2 id="pebblesTitle" tabindex="-1">Pick your Pebbles</h2><p class="pebbles-copy">Chocolate-coated nuts with a cocoa–malt dusting. Made for sharing, gifting, and sneaking one more.</p>
+<fieldset><legend>Nuts</legend><div id="pebbleNuts" class="pill-group" role="radiogroup" aria-label="Nut selection"></div></fieldset>
+<fieldset><legend>Chocolate coating</legend><div id="pebbleCoatings" class="pill-group" role="radiogroup" aria-label="Chocolate coating"></div></fieldset>
+<fieldset><legend>Pack weight <span id="pebbleWeightLabel">25 g</span></legend><div class="stepper"><button id="pebbleWeightMinus" aria-label="Decrease pack weight">−</button><output id="pebbleWeightOut" aria-label="Pack weight"></output><button id="pebbleWeightPlus" aria-label="Increase pack weight">+</button></div><p class="note">Finished weight per pack — nuts, coating and dusting together.</p></fieldset>
+<div class="purchase"><div><strong id="pebbleUnit">₹49.00</strong><span> per pack · <output id="pebblePackWeight">25 g</output></span></div><div class="stepper"><button id="pebbleMinus" aria-label="Decrease pack quantity">−</button><output id="pebbleQty" aria-label="Pack quantity">1</output><button id="pebblePlus" aria-label="Increase pack quantity">+</button></div></div>
+<p id="pebbleSummary" class="note" role="status"></p>
+<button class="primary" id="pebbleAdd">Add to tray · ₹49.00</button><p id="pebbleStatus" class="note" role="status"></p><button class="secondary" id="pebbleAnother" type="button" hidden>Add another Pebble pack</button>
+
+</section>
+
+<section class="studio" aria-label="3D chocolate preview"><div class="intro"><span class="kicker">🎄 Christmas at the Studio</span><h1>Build your<br><em>Chocora bite.</em></h1></div><div id="scene" aria-label="Drag to rotate chocolate preview"><div id="fallback" aria-hidden="true">⬢</div></div><div class="scene-footer"><span id="sceneHint">Drag to rotate</span><button id="surprise" type="button">✦ Surprise me</button></div></section>
 <section class="builder" id="builder"><h2 id="builderTitle" tabindex="-1">Customize a bite</h2><fieldset><legend>Chocolate blend <span>100% combined</span></legend><div id="blends"></div></fieldset>
 <fieldset><legend>Roasted fillings <span id="fillWeight">0 / 4 g</span></legend><div id="fillings"></div><p class="note">The first 2 g of filling replace chocolate. Any extra filling increases the bite weight, up to 9 g.</p></fieldset>
 <div class="purchase"><div><strong id="unit">₹5.00</strong><span> per bite · <output id="biteWeight">7 g</output></span></div><div class="stepper"><button id="minus" aria-label="Decrease quantity">−</button><output id="qty" aria-label="Quantity" aria-describedby="recipeMinimum">5</output><button id="plus" aria-label="Increase quantity">+</button></div></div>
 <p id="recipeMinimum" class="note">Minimum 5 bites per recipe.</p>
 <button class="primary" id="add">Add to tray · ₹25.00</button><p id="status" class="note" role="status"></p><button class="secondary" id="another" type="button" hidden>Customize another recipe</button></section>
+
 <section id="tray" class="checkout"><div class="tray-panel"><div class="tray-heading"><h2>Your tray</h2><button id="trayAdd" type="button">+ Add a recipe</button></div>
 <div class="tray-board"><div id="empty" class="tray-empty"><span aria-hidden="true">⬡</span><p>Your tray is empty.</p></div><ul id="items" aria-label="Tray recipes"></ul></div>
-<div class="tray-progress"><p class="note">Minimum 5 bites per recipe.</p><div id="orderMinimum" class="note" role="status"></div><progress id="trayProgress" value="0" max="10" aria-label="Progress toward the minimum order"></progress></div>
+<div class="tray-progress"><p class="note">Minimum 5 bites per recipe. A single Pebble pack is enough on its own.</p><div id="orderMinimum" class="note" role="status"></div><progress id="trayProgress" value="0" max="10" aria-label="Progress toward the minimum order"></progress><p id="pebbleOrderNote" class="note" role="status" hidden></p></div>
 <div class="total">Tray total <strong id="total" aria-live="polite">₹0.00</strong></div></div><form id="checkout"><fieldset><legend>Pickup or delivery</legend><div class="delivery"><label><input type="radio" name="fulfilment" value="Pickup" checked> Pick up at House 31085</label><label><input type="radio" name="fulfilment" value="Delivery"> Deliver to my flat</label></div></fieldset><p id="pickupNote" class="note">The chocolatier will message you on WhatsApp to confirm your pickup time.</p><label for="customerName">What should we call you?</label><input id="customerName" name="customerName" type="text" placeholder="Your name or nickname" autocomplete="name" maxlength="60" required>
 <label id="addressLabel" hidden>Tower and flat number<input id="address" placeholder="e.g. Tower B, Flat 402" maxlength="120"></label><button class="primary" id="order" disabled>Request on WhatsApp</button><p class="note">Chocolate first, payment second. Pay when you get your bites!</p></form></section>
 </main>
@@ -31,4 +55,4 @@
   setTimeout(dismiss, 1800);
 })();
 </script>
-<script src="app.js?v=20261204c"></script><script type="module" src="scene.js?v=20261204c"></script></body></html>
+<script src="app.js?v=20261215l"></script><script type="module" src="scene.js?v=20261215m"></script></body></html>

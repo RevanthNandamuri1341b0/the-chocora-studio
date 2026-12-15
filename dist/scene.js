@@ -2,6 +2,61 @@ import * as THREE from './three.module.js';
 
 const stage = document.getElementById('scene');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Project the pointer onto a virtual ball in screen space. Premultiplying
+// keeps drag direction tied to the screen even when the model is inverted.
+function attachTrackball(surface, object, initialRotation) {
+  object.rotation.set(...initialRotation);
+  surface.style.touchAction = 'none';
+  let pointer = null;
+  let idleAfter = 0;
+  let lastFrame = null;
+  const idleAxis = new THREE.Vector3(0, 1, 0);
+  const idleRotation = new THREE.Quaternion();
+  const previous = new THREE.Vector3();
+  const current = new THREE.Vector3();
+  const delta = new THREE.Quaternion();
+  function project(event, point) {
+    const rect = surface.getBoundingClientRect();
+    const radius = Math.max(1, Math.min(rect.width, rect.height) * .5);
+    const x = (event.clientX - rect.left - rect.width / 2) / radius;
+    const y = (rect.top + rect.height / 2 - event.clientY) / radius;
+    const distance = x * x + y * y;
+    point.set(x, y, distance <= .5 ? Math.sqrt(1 - distance) : .5 / Math.sqrt(distance)).normalize();
+  }
+  surface.addEventListener('pointerdown', event => {
+    if (pointer !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    pointer = event.pointerId;
+    idleAfter = Infinity;
+    project(event, previous);
+    surface.setPointerCapture(pointer);
+  });
+  surface.addEventListener('pointermove', event => {
+    if (pointer !== event.pointerId) return;
+    project(event, current);
+    delta.setFromUnitVectors(previous, current);
+    object.quaternion.premultiply(delta).normalize();
+    previous.copy(current);
+  });
+  function release(event) {
+    if (pointer !== event.pointerId) return;
+    pointer = null;
+    idleAfter = performance.now() + 700;
+    if (surface.hasPointerCapture(event.pointerId)) surface.releasePointerCapture(event.pointerId);
+  }
+  surface.addEventListener('pointerup', release);
+  surface.addEventListener('pointercancel', release);
+  surface.addEventListener('lostpointercapture', release);
+  return (now) => {
+    const elapsed = lastFrame === null ? 0 : Math.min((now - lastFrame) / 1000, .05);
+    lastFrame = now;
+    if (reduced.matches || pointer !== null || now < idleAfter) return;
+    const fade = Math.min(1, (now - idleAfter) / 1000);
+    idleRotation.setFromAxisAngle(idleAxis, elapsed * .10 * fade);
+    object.quaternion.premultiply(idleRotation).normalize();
+  };
+}
+
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
@@ -78,22 +133,7 @@ function buildScene() {
   updateRecipe();
   window.addEventListener('recipechange', updateRecipe);
 
-  let pitch = -.35;
-  let yaw = -.29;
-  let pointer = null;
-  stage.addEventListener('pointerdown', (event) => {
-    if (pointer) return;
-    pointer = {id:event.pointerId, x:event.clientX, y:event.clientY};
-    stage.setPointerCapture(event.pointerId);
-  });
-  stage.addEventListener('pointermove', (event) => {
-    if (pointer?.id !== event.pointerId) return;
-    yaw += (event.clientX - pointer.x) * .012;
-    pitch += (event.clientY - pointer.y) * .012;
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-  });
-  stage.addEventListener('lostpointercapture', () => { pointer = null; });
+  const updateIdleRotation = attachTrackball(stage, bite, [-.35, -.29, -.22]);
 
   function resize() {
     const {width, height} = stage.getBoundingClientRect();
@@ -107,13 +147,10 @@ function buildScene() {
   resize();
   const size = new THREE.Vector3();
   renderer.setAnimationLoop((ms) => {
-    const time = ms * .001;
+    updateIdleRotation(ms);
     const moving = !reduced.matches;
     const ease = moving ? .095 : 1;
-    bite.position.y = moving ? Math.sin(time * 1.65) * .105 : 0;
-    bite.rotation.x = THREE.MathUtils.lerp(bite.rotation.x, pitch + (moving ? Math.sin(time * .85) * .12 : 0), ease);
-    bite.rotation.y = THREE.MathUtils.lerp(bite.rotation.y, yaw + (moving ? Math.sin(time * 1.02) * .25 : 0), ease);
-    bite.rotation.z = -.22;
+
     chocolate.color.lerp(target, ease);
     fragments.forEach((pieces, type) => pieces.forEach((piece, i) => {
       const scale = i < recipe.weights[type] * 3 ? .059 + .009 * (i % 3) : .001;
@@ -121,5 +158,148 @@ function buildScene() {
       piece.scale.lerp(size, ease);
     }));
     renderer.render(scene, camera);
+  });
+}
+
+// Chocora Pebbles preview -------------------------------------------------
+const pebbleStage = document.getElementById('pebbleScene');
+let pebbleRenderer;
+if (pebbleStage) {
+  try {
+    pebbleRenderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
+  } catch {}
+  if (pebbleRenderer) buildPebbleScene();
+}
+
+function buildPebbleScene() {
+  pebbleRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  pebbleRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+  pebbleRenderer.toneMappingExposure = 1.15;
+  pebbleStage.prepend(pebbleRenderer.domElement);
+  document.getElementById('pebbleFallback').hidden = true;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, .1, 50);
+  camera.position.z = 6.4;
+  scene.add(new THREE.HemisphereLight(0xffebd7, 0x7f3923, 2.3));
+  function light(color, intensity, x, y, z) {
+    const source = new THREE.DirectionalLight(color, intensity);
+    source.position.set(x, y, z);
+    scene.add(source);
+  }
+  light(0xffe4c0, 3.1, -3, 5, 5);
+  light(0xffab70, 1.9, 4, 1, -2);
+  light(0xc5c4ff, .7, 2, -2, 5);
+
+  // A deterministic pseudo-random generator keeps the lumpy stones stable
+  // across reloads instead of reshuffling every time.
+  let seed = 7;
+  const rand = () => { seed = (seed * 48271) % 2147483647; return (seed - 1) / 2147483646; };
+
+  function lump(radius, nut, variant) {
+    const geometry = new THREE.SphereGeometry(radius, 80, 56);
+    const position = geometry.attributes.position;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / radius;
+      const y = position.getY(i) / radius;
+      const z = position.getZ(i) / radius;
+      // Broad asymmetry creates a hand-coated silhouette. Fine powder stays
+      // in the material so the outline remains smooth at every angle.
+      const wobble = 1 + .065 * Math.sin(x * 3 + y * 2 + variant)
+        + .045 * Math.sin(z * 4 - y * 3 + variant * 1.7);
+      let px, py, pz;
+      if (nut === 'Cashew') {
+        // Sweep a rounded, tapered cross-section along a kidney-shaped arc.
+        const angle = y * 1.24;
+        const thickness = (.48 + .07 * y) * wobble;
+        px = (.92 + x * thickness) * Math.cos(angle) - .64;
+        py = (.92 + x * thickness) * Math.sin(angle);
+        pz = z * .47 * wobble;
+      } else {
+        const taper = 1 - .19 * Math.pow(Math.abs(y), 1.6);
+        px = x * .69 * taper * wobble + .07 * y * y;
+        py = y * 1.12 * wobble;
+        pz = z * .48 * taper * wobble;
+      }
+      position.setXYZ(i, px * radius, py * radius, pz * radius);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  // A small canvas of fine, irregularly scattered dots, used as a bump map so
+  // the stones read as a dimpled, matte, sugar-dusted surface rather than a
+  // smooth plain ball.
+  function dotTexture() {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 900; i++) {
+      const x = rand() * size, y = rand() * size, r = .6 + rand() * 1.3;
+      const shade = rand() < .5 ? 40 + rand() * 40 : 170 + rand() * 50;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')';
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(4, 4);
+    return texture;
+  }
+
+  const pack = new THREE.Group();
+  scene.add(pack);
+  const coating = new THREE.MeshStandardMaterial({
+    color:'#945638', roughness:.97, metalness:0,
+    bumpMap: dotTexture(), bumpScale: .022
+  });
+  const arrangements = [
+    {radius:.75, position:[-.68, .20, .12], turn:-.38},
+    {radius:.68, position:[.64, .24, -.12], turn:.55},
+    {radius:.63, position:[.02, -.65, .24], turn:1.13}
+  ];
+  // Cache both shapes and swap them when the selected nut changes.
+  const shapes = Object.fromEntries(['Almond', 'Cashew'].map(nut =>
+    [nut, arrangements.map(({radius}, i) => lump(radius, nut, i + 1))]));
+  const stones = arrangements.map(({position, turn}, i) => {
+    const mesh = new THREE.Mesh(shapes.Almond[i], coating);
+    mesh.position.set(...position);
+    mesh.rotation.set(.12 * i, -.18 + i * .17, turn);
+    pack.add(mesh);
+    return mesh;
+  });
+
+  const target = new THREE.Color('#945638');
+  function updatePebbleRecipe() {
+    const recipe = window.pebbleRecipe;
+    if (!recipe) return;
+    target.set(recipe.coatingColor);
+    const nut = recipe.nut === 'Cashew' ? 'Cashew' : 'Almond';
+    stones.forEach((stone, i) => { stone.geometry = shapes[nut][i]; });
+  }
+  updatePebbleRecipe();
+  window.addEventListener('pebblechange', updatePebbleRecipe);
+
+  const updateIdleRotation = attachTrackball(pebbleStage, pack, [-.22, .35, 0]);
+
+  function resize() {
+    const {width, height} = pebbleStage.getBoundingClientRect();
+    if (!width || !height) return;
+    pebbleRenderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(pebbleStage);
+  resize();
+  pebbleRenderer.setAnimationLoop((ms) => {
+    updateIdleRotation(ms);
+    const moving = !reduced.matches;
+    const ease = moving ? .09 : 1;
+
+    coating.color.lerp(target, ease);
+    pebbleRenderer.render(scene, camera);
   });
 }

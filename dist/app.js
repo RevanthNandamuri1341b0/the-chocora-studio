@@ -18,7 +18,6 @@ const includedFillingGrams = 2;
 const tray = [];
 const minimumOrder = 10;
 const minimumPerRecipe = 5;
-const trayQuantity = () => tray.reduce((sum, item) => sum + item.quantity, 0);
 let quantity = minimumPerRecipe;
 let editing = null;
 const money = (paise) => '₹' + (paise / 100).toFixed(2);
@@ -26,6 +25,16 @@ const grams = (steps) => steps / 2 + ' g';
 const fillSteps = () => weights.reduce((sum, weight) => sum + weight, 0);
 const biteGrams = () => baseBiteGrams + Math.max(0, fillSteps() / 2 - includedFillingGrams);
 const price = () => 500 + Math.round(weights.reduce((sum, weight, i) => sum + weight * fillings[i].rate, 0) / 2);
+
+// Tray helpers, split by item kind ('bite' or 'pebble') -----------------
+const biteTray = () => tray.filter((item) => item.kind === 'bite');
+const pebbleTray = () => tray.filter((item) => item.kind === 'pebble');
+const biteCount = () => biteTray().reduce((sum, item) => sum + item.quantity, 0);
+const pebblePackCount = () => pebbleTray().reduce((sum, item) => sum + item.quantity, 0);
+const pebbleGramTotal = () => pebbleTray().reduce((sum, item) => sum + item.weight * item.quantity, 0);
+const trayTotal = () => tray.reduce((sum, item) => sum + item.price * item.quantity, 0);
+const trayReady = () => tray.length > 0 && (biteCount() === 0 || biteCount() >= minimumOrder);
+
 byId('blends').innerHTML = bases.map(({name,color}, i) => `
   <label class="blend"><span><i class="swatch" style="background:${color}"></i>${name}</span>
   <input id="base${i}" type="range" min="0" max="100" step="5" value="${blend[i]}" aria-label="${name} compound percentage">
@@ -56,7 +65,7 @@ function renderBuilder() {
   byId('builderTitle').textContent = editing ? 'Edit recipe' : 'Customize a bite';
   byId('add').textContent = (editing ? 'Save recipe · ' : 'Add to tray · ') + money(price() * quantity);
   byId('another').textContent = editing ? 'Cancel edit' : 'Customize another recipe';
-  byId('another').hidden = !tray.length;
+  byId('another').hidden = !biteTray().length;
   window.chocolateRecipe = {blend: [...blend], weights: [...weights]};
   window.dispatchEvent(new Event('recipechange'));
 }
@@ -90,7 +99,7 @@ byId('surprise').onclick = () => {
   renderBuilder();
 };
 
-function recipeThumbnail(item) {
+function biteThumbnail(item) {
   const thumb = document.createElement('div');
   thumb.className = 'recipe-thumb';
   thumb.setAttribute('aria-hidden', 'true');
@@ -117,18 +126,37 @@ function recipeThumbnail(item) {
   return thumb;
 }
 
+function pebbleThumbnail(item) {
+  const thumb = document.createElement('div');
+  thumb.className = 'recipe-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  const shape = document.createElement('div');
+  shape.className = 'pebble-shape pebble-shape--small';
+  shape.style.setProperty('--pebble', pebbleCoatings.find(c => c.name === item.coating).color);
+  thumb.append(shape);
+  return thumb;
+}
+
+function trayThumbnail(item) {
+  return item.kind === 'pebble' ? pebbleThumbnail(item) : biteThumbnail(item);
+}
+
 function renderTray() {
   const list = byId('items');
   list.replaceChildren();
   tray.forEach((item, index) => {
+    const isPebble = item.kind === 'pebble';
+    const minQty = isPebble ? 1 : minimumPerRecipe;
     const row = document.createElement('li');
     row.className = 'recipe-card';
     const description = document.createElement('div');
     description.className = 'recipe-info';
     const title = document.createElement('h3');
-    title.textContent = item.base;
+    title.textContent = isPebble ? item.nut + ' · ' + item.coating : item.base;
     const details = document.createElement('small');
-    details.textContent = item.filling + ' · ' + item.weight + ' g per bite · ' + money(item.price) + ' each';
+    details.textContent = isPebble
+      ? item.weight + ' g per pack · ' + money(item.price) + ' per pack'
+      : item.filling + ' · ' + item.weight + ' g per bite · ' + money(item.price) + ' each';
 
     const controls = document.createElement('div');
     controls.className = 'recipe-controls';
@@ -139,25 +167,23 @@ function renderTray() {
     const increase = document.createElement('button');
     increase.type = 'button';
     increase.textContent = '+';
-    increase.setAttribute('aria-label', 'Increase quantity for ' + item.base + ', ' + item.filling);
+    increase.setAttribute('aria-label', 'Increase quantity for ' + title.textContent);
     const decrease = document.createElement('button');
     decrease.type = 'button';
     decrease.textContent = '−';
-    decrease.setAttribute('aria-label', 'Decrease quantity for ' + item.base + ', ' + item.filling);
+    decrease.setAttribute('aria-label', 'Decrease quantity for ' + title.textContent);
     const itemQuantity = document.createElement('output');
-    itemQuantity.setAttribute('aria-label', 'Recipe quantity');
+    itemQuantity.setAttribute('aria-label', isPebble ? 'Pack quantity' : 'Recipe quantity');
     const subtotal = document.createElement('strong');
     function renderAmount() {
       itemQuantity.textContent = item.quantity;
       subtotal.textContent = money(item.price * item.quantity);
-      decrease.disabled = item.quantity <= minimumPerRecipe;
+      decrease.disabled = item.quantity <= minQty;
     }
     function changeAmount(delta) {
       item.quantity += delta;
-      if (editing === item) {
-        quantity = item.quantity;
-        renderBuilder();
-      }
+      if (!isPebble && editing === item) { quantity = item.quantity; renderBuilder(); }
+      if (isPebble && pebbleEditing === item) { pebbleQty = item.quantity; renderPebbleBuilder(); }
       renderAmount();
       renderTraySummary();
       if (decrease.disabled && document.activeElement === decrease) increase.focus();
@@ -173,47 +199,64 @@ function renderTray() {
     const edit = document.createElement('button');
     edit.className = 'remove';
     edit.textContent = 'Edit';
-    edit.setAttribute('aria-label', 'Edit recipe ' + (index + 1));
+    edit.setAttribute('aria-label', 'Edit ' + (index + 1));
     edit.onclick = () => {
-      editing = item;
-      blend.splice(0, blend.length, ...item.blend);
-      weights.splice(0, weights.length, ...item.weights);
-      quantity = item.quantity;
-      openBuilder();
+      if (isPebble) {
+        pebbleEditing = item;
+        pebbleNutIndex = pebbleNuts.findIndex(n => n.name === item.nut);
+        pebbleCoatingIndex = pebbleCoatings.findIndex(c => c.name === item.coating);
+        pebbleWeight = item.weight;
+        pebbleQty = item.quantity;
+        openPebbleBuilder();
+      } else {
+        editing = item;
+        blend.splice(0, blend.length, ...item.blend);
+        weights.splice(0, weights.length, ...item.weights);
+        quantity = item.quantity;
+        openBuilder();
+      }
     };
     const remove = document.createElement('button');
     remove.className = 'remove';
     remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', 'Remove recipe ' + (index + 1));
+    remove.setAttribute('aria-label', 'Remove ' + (index + 1));
     remove.onclick = () => {
       tray.splice(index, 1);
-      if (editing === item) resetBuilder();
+      if (!isPebble && editing === item) resetBuilder();
+      if (isPebble && pebbleEditing === item) resetPebbleBuilder();
       renderBuilder();
+      renderPebbleBuilder();
       renderTray();
       byId('trayAdd').focus();
     };
     actions.append(edit, remove);
     controls.append(amount, actions);
     description.append(title, details, controls);
-    row.append(recipeThumbnail(item), description);
+    row.append(trayThumbnail(item), description);
     list.append(row);
   });
   renderTraySummary();
 }
 
 function renderTraySummary() {
-  const count = trayQuantity();
-  const remaining = minimumOrder - count;
-  byId('count').textContent = count;
-  byId('total').textContent = money(tray.reduce((sum, item) => sum + item.price * item.quantity, 0));
+  const bites = biteCount();
+  const remaining = minimumOrder - bites;
+  const packs = pebblePackCount();
+  const packGrams = pebbleGramTotal();
+  byId('count').textContent = biteCount() + packs;
+  byId('total').textContent = money(trayTotal());
   byId('empty').hidden = tray.length > 0;
+  byId('trayProgress').hidden = bites === 0;
   byId('trayProgress').max = minimumOrder;
-  byId('trayProgress').value = Math.min(count, minimumOrder);
-  byId('order').disabled = remaining > 0;
+  byId('trayProgress').value = Math.min(bites, minimumOrder);
+  byId('order').disabled = !trayReady();
   const minimumNote = byId('orderMinimum');
-  if (remaining <= 0) minimumNote.textContent = count + ' bites · Ready to order';
-  else if (count === 0) minimumNote.textContent = 'Minimum order is ' + minimumOrder + ' Chocora bites. Mix any recipes.';
-  else minimumNote.textContent = count + ' / ' + minimumOrder + ' bites · Add ' + remaining + ' more to order';
+  if (bites === 0) minimumNote.textContent = packs ? '' : 'Add Chocora Pebbles or custom bites to order.';
+  else if (remaining <= 0) minimumNote.textContent = bites + ' bites · Ready to order';
+  else minimumNote.textContent = bites + ' / ' + minimumOrder + ' bites · Add ' + remaining + ' more to order';
+  const pebbleNote = byId('pebbleOrderNote');
+  pebbleNote.textContent = packs ? packs + ' Pebble pack' + (packs === 1 ? '' : 's') + ' · ' + packGrams + ' g' : '';
+  pebbleNote.hidden = !packs;
 }
 
 function resetBuilder() {
@@ -231,12 +274,12 @@ function openBuilder() {
 }
 
 byId('another').onclick = () => { resetBuilder(); openBuilder(); };
-byId('trayAdd').onclick = () => { if (tray.length) resetBuilder(); openBuilder(); };
+byId('trayAdd').onclick = () => { if (biteTray().length) resetBuilder(); openBuilder(); };
 byId('add').onclick = () => {
   const base = bases.flatMap(({name}, i) => blend[i] ? [blend[i] + '% ' + name.toLowerCase()] : []).join(' + ');
   const filling = fillings.flatMap(({name}, i) => weights[i] ? [grams(weights[i]) + ' ' + name.toLowerCase()] : []).join(', ') || 'Plain';
-  const item = {base, filling, blend: [...blend], weights: [...weights], quantity, weight: biteGrams(), price: price()};
-  const existing = tray.find(entry => entry !== editing && entry.base === base && entry.filling === filling);
+  const item = {kind: 'bite', base, filling, blend: [...blend], weights: [...weights], quantity, weight: biteGrams(), price: price()};
+  const existing = tray.find(entry => entry.kind === 'bite' && entry !== editing && entry.base === base && entry.filling === filling);
 
   if (existing) {
     existing.quantity += quantity;
@@ -251,9 +294,106 @@ byId('add').onclick = () => {
   editing = null;
   renderBuilder();
   renderTray();
-  byId('status').textContent = action + ' ' + trayQuantity() + ' in your tray.';
+  byId('status').textContent = action + ' ' + biteCount() + ' bites in your tray.';
 };
 
+// Chocora Pebbles --------------------------------------------------------
+// Central, provisional pricing — confirm ingredient costs and batch yield
+// before publishing this collection for real orders.
+const pebblePricing = { perStepPaise: 4900, stepGrams: 25 };
+const pebbleMaxWeight = 200;
+const pebbleNuts = [
+  { name: 'Almond' },
+  { name: 'Cashew' }
+];
+const pebbleCoatings = [
+  { name: 'White', color: '#f4d6a0' },
+  { name: 'Milk', color: '#945638' },
+  { name: 'Dark', color: '#452015' }
+];
+let pebbleNutIndex = 0;
+let pebbleCoatingIndex = 1;
+let pebbleWeight = 25;
+let pebbleQty = 1;
+let pebbleEditing = null;
+const pebblePackPrice = () => Math.round(pebbleWeight / pebblePricing.stepGrams) * pebblePricing.perStepPaise;
+
+byId('pebbleNuts').innerHTML = pebbleNuts.map(({name}, i) => `
+  <label class="pill"><input type="radio" name="pebbleNut" value="${i}" ${i === pebbleNutIndex ? 'checked' : ''}>${name}</label>`).join('');
+byId('pebbleCoatings').innerHTML = pebbleCoatings.map(({name, color}, i) => `
+  <label class="pill"><input type="radio" name="pebbleCoating" value="${i}"><i class="swatch" style="background:${color}"></i>${name}</label>`).join('');
+
+function renderPebbleBuilder() {
+  pebbleWeight = Math.min(pebbleMaxWeight, Math.max(pebblePricing.stepGrams, pebbleWeight));
+  byId('pebbleNuts').querySelectorAll('input').forEach((input, i) => { input.checked = i === pebbleNutIndex; });
+  byId('pebbleCoatings').querySelectorAll('input').forEach((input, i) => { input.checked = i === pebbleCoatingIndex; });
+  byId('pebbleWeightLabel').textContent = pebbleWeight + ' g';
+  byId('pebbleWeightOut').textContent = pebbleWeight + ' g';
+  byId('pebbleWeightMinus').disabled = pebbleWeight <= pebblePricing.stepGrams;
+  byId('pebbleWeightPlus').disabled = pebbleWeight >= pebbleMaxWeight;
+  byId('pebbleUnit').textContent = money(pebblePackPrice());
+  byId('pebblePackWeight').textContent = pebbleWeight + ' g';
+  byId('pebbleQty').textContent = pebbleQty;
+  byId('pebbleMinus').disabled = pebbleQty <= 1;
+  byId('pebblePlus').disabled = pebbleQty >= 99;
+  byId('pebblesTitle').textContent = pebbleEditing ? 'Edit Pebbles pack' : 'Pick your Pebbles';
+  byId('pebbleSummary').textContent = pebbleWeight + ' g per pack × ' + pebbleQty + ' pack' + (pebbleQty > 1 ? 's' : '') +
+    ' = ' + (pebbleWeight * pebbleQty) + ' g total.';
+  byId('pebbleAdd').textContent = (pebbleEditing ? 'Save pack · ' : 'Add to tray · ') + money(pebblePackPrice() * pebbleQty);
+  byId('pebbleAnother').textContent = pebbleEditing ? 'Cancel edit' : 'Add another Pebble pack';
+  byId('pebbleAnother').hidden = !pebbleTray().length;
+  byId('pebbleFallback').style.setProperty('--pebble', pebbleCoatings[pebbleCoatingIndex].color);
+  window.pebbleRecipe = {nut: pebbleNuts[pebbleNutIndex].name, coatingColor: pebbleCoatings[pebbleCoatingIndex].color};
+  window.dispatchEvent(new Event('pebblechange'));
+}
+
+byId('pebbleNuts').addEventListener('change', (event) => { pebbleNutIndex = Number(event.target.value); renderPebbleBuilder(); });
+byId('pebbleCoatings').addEventListener('change', (event) => { pebbleCoatingIndex = Number(event.target.value); renderPebbleBuilder(); });
+byId('pebbleWeightMinus').onclick = () => { pebbleWeight -= pebblePricing.stepGrams; renderPebbleBuilder(); };
+byId('pebbleWeightPlus').onclick = () => { pebbleWeight += pebblePricing.stepGrams; renderPebbleBuilder(); };
+byId('pebbleMinus').onclick = () => { pebbleQty--; renderPebbleBuilder(); };
+byId('pebblePlus').onclick = () => { pebbleQty++; renderPebbleBuilder(); };
+
+function resetPebbleBuilder() {
+  pebbleEditing = null;
+  pebbleNutIndex = 0;
+  pebbleCoatingIndex = 1;
+  pebbleWeight = pebblePricing.stepGrams;
+  pebbleQty = 1;
+}
+
+function openPebbleBuilder() {
+  byId('pebbleStatus').textContent = '';
+  renderPebbleBuilder();
+  byId('pebblesTitle').focus({preventScroll: true});
+  byId('pebbles').scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+
+byId('pebbleAnother').onclick = () => { resetPebbleBuilder(); openPebbleBuilder(); };
+byId('pebbleAdd').onclick = () => {
+  const nut = pebbleNuts[pebbleNutIndex].name;
+  const coating = pebbleCoatings[pebbleCoatingIndex].name;
+  const item = {kind: 'pebble', nut, coating, weight: pebbleWeight, quantity: pebbleQty, price: pebblePackPrice()};
+  const existing = tray.find(entry => entry.kind === 'pebble' && entry !== pebbleEditing &&
+    entry.nut === nut && entry.coating === coating && entry.weight === pebbleWeight);
+
+  if (existing) {
+    existing.quantity += pebbleQty;
+    if (pebbleEditing) tray.splice(tray.indexOf(pebbleEditing), 1);
+  } else if (pebbleEditing) {
+    tray.splice(tray.indexOf(pebbleEditing), 1, item);
+  } else {
+    tray.push(item);
+  }
+
+  const action = pebbleEditing ? 'Pack updated.' : 'Pack added.';
+  pebbleEditing = null;
+  renderPebbleBuilder();
+  renderTray();
+  byId('pebbleStatus').textContent = action + ' ' + pebblePackCount() + ' pack' + (pebblePackCount() === 1 ? '' : 's') + ' in your tray.';
+};
+
+// Checkout ---------------------------------------------------------------
 const checkout = byId('checkout');
 const address = byId('address');
 const customerName = byId('customerName');
@@ -265,7 +405,7 @@ checkout.addEventListener('change', () => {
 });
 checkout.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (trayQuantity() < minimumOrder) return;
+  if (!trayReady()) return;
   const delivery = checkout.elements.fulfilment.value === 'Delivery';
   const name = customerName.value.trim().replace(/\s+/g, ' ');
   if (!name) {
@@ -280,13 +420,21 @@ checkout.addEventListener('submit', (event) => {
   }
   const g = (value) => Math.round(value * 10) / 10 + ' g';
   const divider = '━━━━━━━━━━━━━━';
-  const recipes = tray.map((item, index) => {
+
+  const pebbleLines = pebbleTray().map((item, index) => [
+    index + 1 + '. ' + item.nut + ' · ' + item.coating,
+    '   ' + item.quantity + ' × ' + item.weight + ' g pack' + (item.quantity > 1 ? 's' : '') +
+      ' · ' + (item.weight * item.quantity) + ' g total',
+    '   ' + money(item.price) + ' per pack · ' + money(item.price * item.quantity) + ' subtotal'
+  ].join('\n'));
+
+  const biteRecipes = biteTray().map((item, index) => {
     const fillingSteps = item.weights.reduce((sum, steps) => sum + steps, 0);
     const batchFillings = fillings.flatMap(({name}, i) => item.weights[i]
       ? [g(item.weights[i] / 2 * item.quantity) + ' ' + name.toLowerCase()]
       : []);
     return [
-      '*RECIPE ' + (index + 1) + ' of ' + tray.length + '* · ' + item.quantity + ' bites',
+      '*RECIPE ' + (index + 1) + ' of ' + biteTray().length + '* · ' + item.quantity + ' bites',
       'Blend: ' + item.base,
       'Fillings: ' + (fillingSteps ? item.filling + ' per bite' : 'None (plain)'),
       'Bite weight: ' + item.weight + ' g',
@@ -297,18 +445,27 @@ checkout.addEventListener('submit', (event) => {
       '• Fillings: ' + (batchFillings.length ? batchFillings.join(' + ') : 'None')
     ].join('\n');
   });
+
+  const blocks = [];
+  if (pebbleLines.length) blocks.push(['*🍬 CHOCORA PEBBLES*', '', pebbleLines.join('\n\n')].join('\n'));
+  if (biteRecipes.length) blocks.push(['*🍪 CUSTOM CHOCORA BITES*', '', biteRecipes.join('\n\n')].join('\n'));
+
+  const summary = ['*🧾 ORDER SUMMARY*', 'Name: ' + name,
+    delivery ? 'Delivery to: ' + address.value.trim() : 'Pickup at: House 31085'];
+  if (pebbleTray().length) summary.push('Chocora Pebbles: ' + pebblePackCount() + ' pack' + (pebblePackCount() === 1 ? '' : 's') +
+    ' · ' + pebbleGramTotal() + ' g');
+  if (biteTray().length) summary.push('Chocora Bites: ' + biteCount() + ' bites (' + biteTray().length +
+    ' recipe' + (biteTray().length === 1 ? '' : 's') + ')');
   const total = byId('total').textContent;
+  summary.push('Order total: *' + total + '*');
+
   const message = [
     'Hi! 👋 I\'d like to place an order with *The Chocora Studio*.',
     '',
-    '*🧾 ORDER SUMMARY*',
-    'Name: ' + name,
-    delivery ? 'Delivery to: ' + address.value.trim() : 'Pickup at: House 31085',
-    'Bites: ' + trayQuantity() + ' (' + tray.length + (tray.length === 1 ? ' recipe)' : ' recipes)'),
-    'Order total: *' + total + '*',
+    summary.join('\n'),
     '',
     divider,
-    recipes.join('\n' + divider + '\n'),
+    blocks.join('\n' + divider + '\n'),
     divider,
     '',
     '*💳 PAYMENT*',
@@ -324,4 +481,5 @@ checkout.addEventListener('submit', (event) => {
 address.addEventListener('input', () => address.setCustomValidity(''));
 customerName.addEventListener('input', () => customerName.setCustomValidity(''));
 renderBuilder();
+renderPebbleBuilder();
 renderTray();
