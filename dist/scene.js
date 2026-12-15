@@ -174,7 +174,7 @@ if (pebbleStage) {
 function buildPebbleScene() {
   pebbleRenderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   pebbleRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-  pebbleRenderer.toneMappingExposure = 1.15;
+  pebbleRenderer.toneMappingExposure = 1.05;
   pebbleStage.prepend(pebbleRenderer.domElement);
   document.getElementById('pebbleFallback').hidden = true;
   const scene = new THREE.Scene();
@@ -186,9 +186,9 @@ function buildPebbleScene() {
     source.position.set(x, y, z);
     scene.add(source);
   }
-  light(0xffe4c0, 3.1, -3, 5, 5);
-  light(0xffab70, 1.9, 4, 1, -2);
-  light(0xc5c4ff, .7, 2, -2, 5);
+  light(0xffe4c0, 2.0, -3, 5, 5);
+  light(0xffdab8, .7, 4, 1, -2);
+  light(0xfff0dc, .35, 2, -2, 5);
 
   // A deterministic pseudo-random generator keeps the lumpy stones stable
   // across reloads instead of reshuffling every time.
@@ -234,11 +234,21 @@ function buildPebbleScene() {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#808080';
+    ctx.fillStyle = '#eee9e1';
     ctx.fillRect(0, 0, size, size);
-    for (let i = 0; i < 900; i++) {
-      const x = rand() * size, y = rand() * size, r = .6 + rand() * 1.3;
-      const shade = rand() < .5 ? 40 + rand() * 40 : 170 + rand() * 50;
+    // Soft overlapping dust patches give the coating an uneven cocoa bloom.
+    for (let i = 0; i < 150; i++) {
+      const x = rand() * size, y = rand() * size;
+      const radius = 3 + rand() * 15;
+      const patch = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      patch.addColorStop(0, 'rgba(125,105,83,.22)');
+      patch.addColorStop(1, 'rgba(125,105,83,0)');
+      ctx.fillStyle = patch;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+    for (let i = 0; i < 15000; i++) {
+      const x = rand() * size, y = rand() * size, r = .3 + rand() * .75;
+      const shade = rand() < .35 ? 115 + rand() * 65 : 220 + rand() * 35;
       ctx.beginPath();
       ctx.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')';
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -246,15 +256,17 @@ function buildPebbleScene() {
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(4, 4);
+    texture.repeat.set(2, 2);
     return texture;
   }
 
   const pack = new THREE.Group();
   scene.add(pack);
-  const coating = new THREE.MeshStandardMaterial({
-    color:'#945638', roughness:.97, metalness:0,
-    bumpMap: dotTexture(), bumpScale: .022
+  // Diffuse powder reflects light softly without a polished highlight.
+  const powder = dotTexture();
+  const coating = new THREE.MeshLambertMaterial({
+    color:'#945638', map: powder,
+    bumpMap: powder, bumpScale: .075
   });
   const arrangements = [
     {radius:.75, position:[-.68, .20, .12], turn:-.38},
