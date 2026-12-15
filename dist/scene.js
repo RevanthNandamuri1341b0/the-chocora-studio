@@ -105,18 +105,38 @@ function buildScene() {
   solid.position.z = -biteDepth / 2;
   bite.add(solid);
 
-  const nutColors = [0xd18547,0xffcd87,0x9e572b,0x78924e];
+  const nutColors = [0xd18547, 0xffcd87, 0x9e572b, 0x78924e];
   const nutGeometry = new THREE.DodecahedronGeometry(1, 0);
   const fragments = nutColors.map((color, type) => {
-    const material = new THREE.MeshStandardMaterial({color, roughness:.69});
-    return Array.from({length:24}, (_, i) => {
-      const point = i * nutColors.length + type;
-      const angle = point * 2.399963;
-      const radius = .12 + .99 * Math.sqrt(point / 95);
+    // One matte colour per ingredient, shared by all its fragments.
+    const material = new THREE.MeshLambertMaterial({color});
+    return Array.from({length:96}, (_, i) => {
       const fragment = new THREE.Mesh(nutGeometry, material);
-      fragment.position.set(radius * Math.cos(angle), radius * Math.sin(angle), biteDepth / 2 + .095);
+      const surface = i % 4;
+      const sample = Math.floor(i / 4);
+      const phase = sample * .61803398875 + type * .237;
+      if (surface < 2) {
+        // Spread pieces over both hexagonal faces, keeping the bevel clear.
+        const angle = phase * Math.PI * 2;
+        const radius = 1.12 * Math.sqrt(((sample * .41421356 + type * .173) % 1) * .94 + .03);
+        fragment.position.set(
+          radius * Math.cos(angle), radius * Math.sin(angle),
+          (surface === 0 ? 1 : -1) * (biteDepth / 2 + .085)
+        );
+      } else {
+        // Walk all six side walls with staggered heights.
+        const edge = (sample + type * 2 + surface) % 6;
+        const t = .12 + .76 * ((phase % 1 + 1) % 1);
+        const a = edge * Math.PI / 3;
+        const b = (edge + 1) * Math.PI / 3;
+        fragment.position.set(
+          1.46 * ((1 - t) * Math.cos(a) + t * Math.cos(b)),
+          1.46 * ((1 - t) * Math.sin(a) + t * Math.sin(b)),
+          (((sample * .381966 + type * .21 + surface * .19) % 1) - .5) * biteDepth * .82
+        );
+      }
       fragment.rotation.set(i * 2.1, i * .73, i * 2.49);
-      fragment.scale.setScalar(.001);
+      fragment.scale.setScalar(0);
       bite.add(fragment);
       return fragment;
     });
@@ -153,7 +173,7 @@ function buildScene() {
 
     chocolate.color.lerp(target, ease);
     fragments.forEach((pieces, type) => pieces.forEach((piece, i) => {
-      const scale = i < recipe.weights[type] * 3 ? .059 + .009 * (i % 3) : .001;
+      const scale = i < recipe.weights[type] * 12 ? .059 + .009 * (i % 3) : 0;
       size.set(scale * 1.15, scale * .73, scale * .52);
       piece.scale.lerp(size, ease);
     }));

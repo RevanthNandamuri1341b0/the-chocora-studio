@@ -17,7 +17,7 @@ const baseBiteGrams = 7;
 const includedFillingGrams = 2;
 const tray = [];
 const minimumOrder = 10;
-const minimumPerRecipe = 5;
+const minimumPerRecipe = 10;
 let quantity = minimumPerRecipe;
 let editing = null;
 const money = (paise) => '₹' + (paise / 100).toFixed(2);

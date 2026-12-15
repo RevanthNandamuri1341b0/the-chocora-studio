@@ -45,8 +45,8 @@ The Chocora Pebbles section appears first on the page, above the custom Chocora 
 ## Ordering and fulfilment
 
 - Select the blend and fillings, or use **Surprise me** to try a recipe. Price and finished weight update as the recipe changes.
-- Add at least **5 bites per recipe**. A tray can have multiple recipes, each with its own blend, fillings, and quantity. Identical recipes merge. Customers can edit or remove a recipe and adjust its quantity in the tray.
-- The tray shows a thumbnail, recipe details, quantity, subtotal, and progress toward the **10-bite order minimum**. Two different recipes of five bites each qualify.
+- Add at least **10 bites per recipe**. A tray can have multiple recipes, each with its own blend, fillings, and quantity. Identical recipes merge. Customers can edit or remove a recipe and adjust its quantity in the tray.
+- The tray shows a thumbnail, recipe details, quantity, subtotal, and progress toward the **10-bite order minimum**. Each bite recipe requires at least 10 bites.
 - Customers can pick up at **House 31085** or request delivery to their flat. Delivery requires a tower and flat number. The maker confirms pickup or delivery timing on WhatsApp.
 - The checkout note in the local version reads **“Chocolate first, payment second. Pay when you get your bites!”** Payment is due at pickup or after successful delivery. The site does not collect payment or calculate a delivery fee.
 - **Request on WhatsApp** opens a prefilled private chat with the configured maker number. The customer taps **Send**. The local draft shows the order total and fulfilment at the top, a *Chocora Pebbles* section (nut, coating, pack weight × quantity, subtotal) when the tray has any, a *Custom Chocora Bites* section (quantity, finished weight, subtotal, **compound grams to melt for the batch**, and **filling grams to add per bite**) when the tray has any, and the payment method and amount last. The chocolatier confirms the pickup or delivery time on WhatsApp after acknowledging the order; the draft does not propose a time.
